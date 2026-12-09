@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Simulasi Instalasi Kabel UTP</title>
+<meta name="claude:search" content="Simulasi praktik interaktif membuat kabel jaringan UTP dengan konektor RJ45. Pengguna mengupas kabel, mengurutkan warna sesuai standar T568A atau T568B, memotong, meng-crimp, lalu menguji dengan cable tester. Mirip lab latihan jaringan komputer dasar.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#5d6672;--bd:#d9dde3;--ac:#1f6feb;--ok:#1a9a4a;--bad:#d1342f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--card:#1d2127;--tx:#e8eaed;--mut:#9aa3ad;--bd:#343a42;--ac:#5b9bff;--ok:#3ecf72;--bad:#ff6b66;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171b;--card:#1d2127;--tx:#e8eaed;--mut:#9aa3ad;--bd:#343a42;--ac:#5b9bff;--ok:#3ecf72;--bad:#ff6b66;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:.2rem 0}
+.sub{color:var(--mut);margin:0 0 12px}
+.steps{display:flex;gap:6px;margin:12px 0;overflow-x:auto}
+.steps span{flex:1;min-width:64px;text-align:center;font-size:.75rem;padding:6px 4px;border-radius:8px;border:1px solid var(--bd);color:var(--mut)}
+.steps .on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.steps .done{border-color:var(--ok);color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:12px}
+button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:8px 14px;cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+input[type=range]{width:100%}
+.fb{margin-top:10px;padding:10px;border-radius:8px;border:1px solid var(--bd);min-height:44px}
+.fb.ok{border-color:var(--ok);color:var(--ok)}.fb.bad{border-color:var(--bad);color:var(--bad)}
+.cable{display:flex;align-items:center;height:70px;margin:8px 0;overflow-x:auto}
+.jacket{height:34px;background:#2b6cb0;border-radius:6px 0 0 6px;flex:none}
+.wires{display:flex;flex-direction:column;gap:1px;flex:none}
+.wires i{height:3px;display:block;border-radius:2px}
+.wire{width:34px;height:64px;border-radius:6px;border:2px solid var(--bd);cursor:pointer;flex:none}
+.wire.used{opacity:.25;pointer-events:none}
+.tray,.slots{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.slot{width:34px;height:64px;border:2px dashed var(--bd);border-radius:6px;position:relative;flex:none}
+.slot b{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:.7rem;color:var(--mut)}
+.slots{padding-bottom:22px}
+.slot .wire{border:0;width:100%;height:100%}
+.led{display:inline-block;width:28px;height:28px;border-radius:50%;background:var(--bd);text-align:center;line-height:28px;font-size:.75rem;color:#fff;margin:2px}
+.led.g{background:var(--ok)}.led.r{background:var(--bad)}
+.cr{height:80px;display:flex;align-items:center;justify-content:center;font-size:2.4rem}
+.small{font-size:.85rem;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Simulasi Instalasi Kabel UTP</h1>
+<p class="sub">Buat kabel LAN straight-through dengan konektor RJ45, dari kupas sampai uji tester.</p>
+<div class="steps" id="steps"></div>
+<div id="stage"></div>
+<div class="row"><button id="reset">Ulangi dari awal</button><span class="small" id="score"></span></div>
+</main>
+<script>
+var NAMES=["Putih-Oranye","Oranye","Putih-Hijau","Biru","Putih-Biru","Hijau","Putih-Coklat","Coklat"];
+var COL=["#f08a24","#f08a24","#2fa84f","#2a62d6","#2a62d6","#2fa84f","#8b5a2b","#8b5a2b"];
+var STRIPE=[1,0,1,0,1,0,1,0];
+var B=[0,1,2,3,4,5,6,7];
+var A=[2,5,0,3,4,1,6,7];
+var STD={B:B,A:A};
+var LABELS=["1. Kupas","2. Urutkan","3. Potong","4. Crimp","5. Tes"];
+var S;
+function init(){S={step:0,std:"B",strip:25,placed:[],trim:12,crimped:false,pts:0,log:[]};render()}
+function wireStyle(i){var c=COL[i];return STRIPE[i]?"background:repeating-linear-gradient(135deg,#fff 0 6px,"+c+" 6px 12px)":"background:"+c}
+function steps(){var h="";for(var i=0;i<5;i++){h+='<span class="'+(i==S.step?"on":i<S.step?"done":"")+'">'+LABELS[i]+"</span>"}document.getElementById("steps").innerHTML=h}
+function fb(t,ok){var e=document.getElementById("fb");e.className="fb "+(ok===true?"ok":ok===false?"bad":"");e.textContent=t}
+function render(){steps();document.getElementById("score").textContent="Skor: "+S.pts;var st=document.getElementById("stage"),h="";
+if(S.step==0){h='<div class="card"><b>Langkah 1: Kupas selubung kabel</b><p>Gunakan stripper untuk membuka selubung luar. Terlalu pendek menyulitkan penyusunan, terlalu panjang membuat kabel mudah lepas. Ideal sekitar 20–30 mm.</p><div class="cable"><div class="jacket" style="width:'+(240-S.strip*3)+'px"></div><div class="wires">'+[0,1,2,3,4,5,6,7].map(function(i){return '<i style="width:'+(S.strip*3)+'px;'+wireStyle(i)+'"></i>'}).join("")+'</div></div><input type="range" min="10" max="45" value="'+S.strip+'" id="sl" aria-label="Panjang kupasan"><div>Panjang kupasan: <b id="sv">'+S.strip+'</b> mm</div><div class="row"><button class="p" id="go">Kupas</button></div><div class="fb" id="fb"></div></div>'}
+if(S.step==1){var used=S.placed;h='<div class="card"><b>Langkah 2: Susun urutan warna</b><p>Pilih standar, lalu klik kabel sesuai urutan pin 1 sampai 8.</p><div class="row"><button id="sA" class="'+(S.std=="A"?"p":"")+'">T568A</button><button id="sB" class="'+(S.std=="B"?"p":"")+'">T568B</button></div><div class="slots">'+[0,1,2,3,4,5,6,7].map(function(p){return '<div class="slot">'+(used[p]!==undefined?'<div class="wire" style="'+wireStyle(used[p])+'" title="'+NAMES[used[p]]+'"></div>':"")+"<b>"+(p+1)+"</b></div>"}).join("")+'</div><div class="small">Kabel tersedia:</div><div class="tray">'+shuf().map(function(i){return '<div class="wire'+(used.indexOf(i)>-1?" used":"")+'" data-w="'+i+'" style="'+wireStyle(i)+'" title="'+NAMES[i]+'" role="button" aria-label="'+NAMES[i]+'"></div>'}).join("")+'</div><div class="row"><button id="undo">Batal satu</button><button class="p" id="go" '+(used.length<8?"disabled":"")+'>Periksa urutan</button></div><div class="fb" id="fb">Arahkan kursor atau tahan pada kabel untuk melihat namanya.</div></div>'}
+if(S.step==2){h='<div class="card"><b>Langkah 3: Potong rata</b><p>Ratakan ujung kabel dengan cutter sehingga yang tersisa di luar selubung sekitar 12 mm (10–14 mm) agar pas masuk RJ45 dan menyentuh kontak.</p><div class="cable"><div class="jacket" style="width:60px"></div><div class="wires">'+S.placed.map(function(i){return '<i style="width:'+(S.trim*5)+'px;'+wireStyle(i)+'"></i>'}).join("")+'</div></div><input type="range" min="4" max="25" value="'+S.trim+'" id="sl" aria-label="Panjang sisa kabel"><div>Sisa kabel: <b id="sv">'+S.trim+'</b> mm</div><div class="row"><button class="p" id="go">Potong dan masukkan ke RJ45</button></div><div class="fb" id="fb"></div></div>'}
+if(S.step==3){h='<div class="card"><b>Langkah 4: Crimp konektor</b><p>Pastikan kabel mentok di ujung konektor, lalu tekan crimping tool dengan mantap.</p><div class="cr" id="cr">🔌</div><div class="row"><button class="p" id="go">Crimp!</button></div><div class="fb" id="fb"></div></div>'}
+if(S.step==4){var r=test();h='<div class="card"><b>Langkah 5: Uji dengan cable tester</b><p>Ujung lain kabel diasumsikan sudah dibuat dengan standar yang sama. Lampu harus menyala 1 sampai 8 berurutan.</p><div class="row"><button class="p" id="go">Jalankan tes</button></div><div id="leds" style="margin-top:10px"></div><div class="fb" id="fb"></div></div>'}
+st.innerHTML=h;bind()}
+var order=null;function shuf(){if(!order){order=[0,1,2,3,4,5,6,7].sort(function(a,b){return (a*5+3)%8-(b*5+3)%8})}return order}
+function bind(){var g=document.getElementById("go"),sl=document.getElementById("sl");
+if(sl)sl.oninput=function(){var k=S.step==0?"strip":"trim";S[k]=+sl.value;document.getElementById("sv").textContent=sl.value;var w=document.querySelectorAll(".wires i");w.forEach(function(x){x.style.width=(S.step==0?S.strip*3:S.trim*5)+"px"});if(S.step==0)document.querySelector(".jacket").style.width=(240-S.strip*3)+"px"};
+if(S.step==0)g.onclick=function(){var s=S.strip;if(s>=20&&s<=30){S.pts+=20;nxt("Bagus, kupasan pas. Selubung tidak melukai kawat.")}else if(s<20){S.pts+=8;nxt("Terlalu pendek: kabel sulit disusun, tapi masih bisa dilanjutkan (+8).")}else{S.pts+=8;nxt("Terlalu panjang: bagian kawat tak terlindung akan menimbulkan crosstalk dan kabel mudah lepas (+8).")}};
+if(S.step==1){document.getElementById("sA").onclick=function(){S.std="A";S.placed=[];render()};document.getElementById("sB").onclick=function(){S.std="B";S.placed=[];render()};
+document.querySelectorAll("[data-w]").forEach(function(e){e.onclick=function(){if(S.placed.length<8){S.placed.push(+e.dataset.w);render()}}});
+document.getElementById("undo").onclick=function(){S.placed.pop();render()};
+g.onclick=function(){var t=STD[S.std],bad=[];S.placed.forEach(function(w,i){if(w!==t[i])bad.push(i+1)});if(!bad.length){S.pts+=30;nxt("Urutan benar sesuai T568"+S.std+".")}else{S.pts=Math.max(0,S.pts);S.wrong=bad;fb("Pin "+bad.join(", ")+" belum sesuai T568"+S.std+". Perbaiki, atau lanjutkan untuk melihat dampaknya di tester.",false);var b=document.createElement("button");b.textContent="Lanjutkan apa adanya";b.onclick=function(){S.pts+=5;nxt()};document.querySelector(".row:last-of-type").appendChild(b)}}}
+if(S.step==2)g.onclick=function(){var t=S.trim;if(t>=10&&t<=14){S.pts+=20;nxt("Pas! Kawat menyentuh kontak dan selubung ikut tercrimp.")}else if(t<10){S.pts+=5;S.short=true;nxt("Terlalu pendek: kawat mungkin tidak menyentuh kontak logam (+5).")}else{S.pts+=5;S.long=true;nxt("Terlalu panjang: kawat tidak muat dan selubung tidak tercengkeram (+5).")}};
+if(S.step==3)g.onclick=function(){document.getElementById("cr").textContent="🔧💥";S.crimped=true;S.pts+=10;setTimeout(function(){nxt("Crimp berhasil. Konektor terkunci pada kabel.")},500)};
+if(S.step==4)g.onclick=function(){var r=test(),h="";document.getElementById("leds").innerHTML="";var i=0,L=document.getElementById("leds");var tm=setInterval(function(){if(i>=8){clearInterval(tm);fin(r);return}var c=r[i]=="ok"?"g":"r";L.innerHTML+='<span class="led '+c+'">'+(i+1)+"</span>";i++},350)}}
+function test(){var t=STD[S.std],r=[];for(var i=0;i<8;i++){var s="ok";if(S.placed[i]!==t[i])s="salah";if(S.short&&(i==2||i==5))s="open";if(S.long&&(i==0||i==7))s="open";r.push(s)}return r}
+function fin(r){var bad=r.map(function(x,i){return x=="ok"?0:i+1}).filter(Boolean);if(!bad.length){S.pts+=20;document.getElementById("score").textContent="Skor: "+S.pts;fb("Semua lampu menyala berurutan. Kabel LULUS! Skor akhir "+S.pts+" dari 100.",true)}else{fb("GAGAL. Pin bermasalah: "+bad.join(", ")+". Lampu tidak berurutan atau padam, artinya urutan salah atau kontak tidak sampai. Potong konektor dan ulangi. Skor akhir "+S.pts+"/100.",false)}document.getElementById("score").textContent="Skor: "+S.pts}
+function nxt(m){S.step++;render();if(m)fb(m,true)}
+document.getElementById("reset").onclick=function(){order=null;init()};
+init();
+</script>
+</body>
+</html>
